@@ -1,0 +1,189 @@
+-- SERVIÇOS
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- CONFIGURAÇÕES
+local Settings = {
+	Aimbot = false,
+	ESP = false,
+	FOVValue = 150,
+	ShowCircle = true,
+	IsMinimized = false
+}
+
+-- TEMA
+local COLOR_OFF = Color3.fromRGB(255, 0, 0)
+local COLOR_ON = Color3.fromRGB(0, 255, 0)
+local COLOR_BG = Color3.fromRGB(0, 0, 0)
+local COLOR_ACCENT = Color3.fromRGB(0, 255, 255)
+
+-- UI PRINCIPAL
+local ScreenGui = Instance.new("ScreenGui", LocalPlayer:WaitForChild("PlayerGui"))
+ScreenGui.ResetOnSpawn = false
+
+-- FOV CENTRALIZADA
+local FOVCircle = Instance.new("Frame", ScreenGui)
+FOVCircle.AnchorPoint = Vector2.new(0.5, 0.5)
+FOVCircle.Position = UDim2.new(0.5, 0, 0.5, 0)
+FOVCircle.BackgroundColor3 = Color3.new(1, 1, 1)
+FOVCircle.BackgroundTransparency = 0.9
+FOVCircle.BorderSizePixel = 0
+Instance.new("UICorner", FOVCircle).CornerRadius = UDim.new(1, 0)
+
+-- MENU PRINCIPAL
+local MainFrame = Instance.new("Frame", ScreenGui)
+MainFrame.Size = UDim2.new(0, 320, 0, 400)
+MainFrame.Position = UDim2.new(0.5, -160, 0.5, -200)
+MainFrame.BackgroundColor3 = COLOR_BG
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 15)
+
+-- TÍTULO CORPRIN TRAGO
+local Title = Instance.new("TextLabel", MainFrame)
+Title.Size = UDim2.new(1, 0, 0, 50)
+Title.BackgroundTransparency = 1
+Title.Text = "CORPRIN TRAGO"
+Title.TextColor3 = COLOR_OFF
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 22
+
+-- BOTÃO X PARA MINIMIZAR
+local CloseBtn = Instance.new("TextButton", MainFrame)
+CloseBtn.Size = UDim2.new(0, 35, 0, 35)
+CloseBtn.Position = UDim2.new(1, -40, 0, 10)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.new(1, 1, 1)
+CloseBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 8)
+
+-- BOLA CT PARA MAXIMIZAR
+local CTBall = Instance.new("TextButton", ScreenGui)
+CTBall.Size = UDim2.new(0, 65, 0, 65)
+CTBall.Position = UDim2.new(0.02, 0, 0.02, 0)
+CTBall.BackgroundColor3 = COLOR_BG
+CTBall.Text = "CT"
+CTBall.TextColor3 = Color3.new(1, 1, 1)
+CTBall.Font = Enum.Font.GothamBold
+CTBall.Visible = false
+Instance.new("UICorner", CTBall).CornerRadius = UDim.new(1, 0)
+
+-- LÓGICA DE VISIBILIDADE
+CloseBtn.MouseButton1Click:Connect(function()
+	Settings.IsMinimized = true
+	MainFrame.Visible = false
+	CTBall.Visible = true
+end)
+
+CTBall.MouseButton1Click:Connect(function()
+	Settings.IsMinimized = false
+	MainFrame.Visible = true
+	CTBall.Visible = false
+end)
+
+-- BOTÕES DE FUNÇÃO
+local function AddOption(txt, pos, callback)
+	local btn = Instance.new("TextButton", MainFrame)
+	btn.Size = UDim2.new(0, 260, 0, 45)
+	btn.Position = pos
+	btn.BackgroundColor3 = COLOR_OFF
+	btn.Text = txt
+	btn.TextColor3 = Color3.new(1, 1, 1)
+	btn.Font = Enum.Font.GothamBold
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+	
+	btn.MouseButton1Click:Connect(function()
+		if not Settings.IsMinimized then
+			local state = callback()
+			btn.BackgroundColor3 = state and COLOR_ON or COLOR_OFF
+		end
+	end)
+end
+
+AddOption("AIMBOT", UDim2.new(0, 30, 0, 70), function() Settings.Aimbot = not Settings.Aimbot return Settings.Aimbot end)
+AddOption("ESP VISUAL", UDim2.new(0, 30, 0, 125), function() Settings.ESP = not Settings.ESP return Settings.ESP end)
+AddOption("MOSTRAR FOV", UDim2.new(0, 30, 0, 180), function() Settings.ShowCircle = not Settings.ShowCircle return not Settings.ShowCircle end)
+
+-- REGULADOR DE FOV (FIXO)
+local SliderLabel = Instance.new("TextLabel", MainFrame)
+SliderLabel.Size = UDim2.new(0, 260, 0, 20)
+SliderLabel.Position = UDim2.new(0, 30, 0, 240)
+SliderLabel.Text = "ALCANCE FOV: 150"
+SliderLabel.TextColor3 = Color3.new(1, 1, 1)
+SliderLabel.BackgroundTransparency = 1
+SliderLabel.Font = Enum.Font.GothamBold
+
+local SliderBg = Instance.new("Frame", MainFrame)
+SliderBg.Size = UDim2.new(0, 260, 0, 8)
+SliderBg.Position = UDim2.new(0, 30, 0, 270)
+SliderBg.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+Instance.new("UICorner", SliderBg)
+
+local SliderHandle = Instance.new("TextButton", SliderBg)
+SliderHandle.Size = UDim2.new(0, 20, 0, 20)
+SliderHandle.Position = UDim2.new(0.2, 0, 0.5, -10)
+SliderHandle.BackgroundColor3 = COLOR_ACCENT
+SliderHandle.Text = ""
+Instance.new("UICorner", SliderHandle).CornerRadius = UDim.new(1, 0)
+
+-- CORREÇÃO DO SLIDER: Só ativa se clicar diretamente no regulador
+SliderHandle.MouseButton1Down:Connect(function()
+	if Settings.IsMinimized then return end
+	
+	local moveConnection
+	moveConnection = RunService.RenderStepped:Connect(function()
+		local mPos = UserInputService:GetMouseLocation().X
+		local rel = math.clamp((mPos - SliderBg.AbsolutePosition.X) / SliderBg.AbsoluteSize.X, 0, 1)
+		
+		SliderHandle.Position = UDim2.new(rel, -10, 0.5, -10)
+		Settings.FOVValue = math.floor(rel * 700) + 50
+		SliderLabel.Text = "ALCANCE FOV: " .. tostring(Settings.FOVValue)
+	end)
+	
+	local releaseConnection
+	releaseConnection = UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			moveConnection:Disconnect()
+			releaseConnection:Disconnect()
+		end
+	end)
+end)
+
+-- ENGINE (RENDER LOOP)
+RunService.RenderStepped:Connect(function()
+	FOVCircle.Size = UDim2.new(0, Settings.FOVValue, 0, Settings.FOVValue)
+	FOVCircle.Visible = Settings.ShowCircle
+
+	for _, p in pairs(Players:GetPlayers()) do
+		if p ~= LocalPlayer and p.Character then
+			-- ESP
+			if Settings.ESP and p.Character:FindFirstChild("HumanoidRootPart") then
+				if not p.Character:FindFirstChild("CT_ESP") then
+					local highlight = Instance.new("Highlight", p.Character)
+					highlight.Name = "CT_ESP"
+					highlight.FillColor = COLOR_OFF
+					highlight.OutlineColor = Color3.new(1,1,1)
+				end
+			else
+				if p.Character:FindFirstChild("CT_ESP") then p.Character.CT_ESP:Destroy() end
+			end
+
+			-- AIMBOT LOCK
+			if Settings.Aimbot and p.Character:FindFirstChild("HumanoidRootPart") and p.Character.Humanoid.Health > 0 then
+				local screenPos, onScreen = Camera:WorldToViewportPoint(p.Character.HumanoidRootPart.Position)
+				if onScreen then
+					local center = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+					local dist = (Vector2.new(screenPos.X, screenPos.Y) - center).Magnitude
+					if dist < (Settings.FOVValue / 2) then
+						Camera.CFrame = CFrame.new(Camera.CFrame.Position, p.Character.HumanoidRootPart.Position)
+					end
+				end
+			end
+		end
+	end
+end)
